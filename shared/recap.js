@@ -50,6 +50,48 @@ export function floorVerdictToTargets(verdict, metEveryTarget) {
   return verdict === 'down' && metEveryTarget ? 'held' : verdict;
 }
 
+// What the recap row shows for a lift, on the same axis that decided its
+// verdict — so the numbers never contradict the arrow. Sets are
+// [{ weight, reps }] in set order; `prevSets` is null when there's no history.
+//
+//   no prior / top weight changed  → { basis: 'top' }  (heaviest set → heaviest set)
+//   same weight, every set at it   → { basis: 'sets', weight, prev: [reps], this: [{ reps, dir }] }
+//     (bodyweight too, with weight null); dir = 'up'|'down'|'same' vs the same
+//     set last time, null when that set didn't exist then
+//   …but more than MAX_SETS_SHOWN  → { basis: 'reps', weight, prev, this }  (total reps)
+//   same top weight, mixed weights → { basis: 'volume', prev, this }  (Σ weight × reps)
+//
+// The heaviest-set summary only reads correctly when the weight itself moved.
+// At the same weight the verdict comes from volume, and the best set can drop
+// while the total rises (12/9/5 → 10/10/8 shows as "41×12 → 41×10" next to ▲).
+export const MAX_SETS_SHOWN = 4;
+export function liftDisplay(thisSets, prevSets, { isBodyweight = false } = {}) {
+  if (!prevSets || !prevSets.length) return { basis: 'top' };
+  const w = s => s.weight ?? 0;
+  const topOf = sets => Math.max(...sets.map(w));
+  const top = topOf(thisSets);
+  if (!isBodyweight && Math.abs(top - topOf(prevSets)) > 0.05) return { basis: 'top' };
+
+  const uniform = isBodyweight || [...thisSets, ...prevSets].every(s => Math.abs(w(s) - top) <= 0.05);
+  if (!uniform) {
+    const vol = sets => Math.round(sets.reduce((a, s) => a + w(s) * s.reps, 0));
+    return { basis: 'volume', prev: vol(prevSets), this: vol(thisSets) };
+  }
+  const weight = isBodyweight ? null : top;
+  if (thisSets.length > MAX_SETS_SHOWN || prevSets.length > MAX_SETS_SHOWN) {
+    const total = sets => sets.reduce((a, s) => a + s.reps, 0);
+    return { basis: 'reps', weight, prev: total(prevSets), this: total(thisSets) };
+  }
+  return {
+    basis: 'sets', weight,
+    prev: prevSets.map(s => s.reps),
+    this: thisSets.map((s, i) => {
+      const p = prevSets[i];
+      return { reps: s.reps, dir: !p ? null : s.reps > p.reps ? 'up' : s.reps < p.reps ? 'down' : 'same' };
+    }),
+  };
+}
+
 // Roll a list of verdicts into headline counts. `comparable` excludes 'new'
 // lifts (nothing to compare), which is what "N of M up on last week" counts.
 export function summarizeVerdicts(verdicts) {

@@ -122,6 +122,24 @@ test('recap and history endpoints respond for a completed session', async () => 
   assert.equal(hist.body[0].e1rm, 74);
 });
 
+test('recap display follows the verdict axis: same weight → per-set reps, not the top set', async () => {
+  const c = srv.client(); await c.register('recapdisp');
+  const { planId } = await makePlan(c, srv.db, { days: [0], exercises: [{ name: 'Bench Press', day: 0, sets: 3 }] });
+  const bench = exId(srv.db, 'Bench Press');
+  const s1 = (await c.get(`/sessions/slot?plan_id=${planId}&week=1&dow=0`)).body.session.id;
+  await logAll(c, s1, bench, [{ reps: 12, weight: 41 }, { reps: 9, weight: 41 }, { reps: 5, weight: 41 }]);
+  const s2 = (await c.get(`/sessions/slot?plan_id=${planId}&week=2&dow=0`)).body.session.id;
+  await logAll(c, s2, bench, [{ reps: 10, weight: 41 }, { reps: 10, weight: 41 }, { reps: 8, weight: 41 }]);
+
+  const ex = (await c.get(`/sessions/${s2}/recap`)).body.exercises[0];
+  assert.equal(ex.verdict, 'up', 'more volume at the same weight');
+  assert.equal(ex.this.top_reps, 10); assert.equal(ex.prev.top_reps, 12); // the misleading pair
+  assert.deepEqual(ex.display, {
+    basis: 'sets', weight: 41, prev: [12, 9, 5],
+    this: [{ reps: 10, dir: 'down' }, { reps: 10, dir: 'up' }, { reps: 8, dir: 'up' }],
+  });
+});
+
 test('users cannot see or touch each other\'s sessions', async () => {
   const a = srv.client(); await a.register('alice');
   const b = srv.client(); await b.register('bob');

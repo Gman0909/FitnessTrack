@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import db from '../db.js';
 import { nextExerciseTargets, weightAdjustedTarget, setPerformance } from '../../shared/algorithm.js';
-import { liftVerdict, summarizeVerdicts, capVerdictToTargets, floorVerdictToTargets } from '../../shared/recap.js';
+import { liftVerdict, summarizeVerdicts, capVerdictToTargets, floorVerdictToTargets, liftDisplay } from '../../shared/recap.js';
 import { slotDone } from '../../shared/slotDone.js';
 import { effectiveSetCount, recordSetCount, clearSetCountAt } from '../setCounts.js';
 import { utcToday, addDays } from '../localDate.js';
@@ -488,7 +488,7 @@ router.get('/:id/recap', (req, res) => {
   }
 
   const setsFor = db.prepare(
-    'SELECT weight_used AS w, reps_done AS r FROM logged_sets WHERE session_id = ? AND exercise_id = ? AND skipped = 0 AND reps_done IS NOT NULL'
+    'SELECT weight_used AS w, reps_done AS r FROM logged_sets WHERE session_id = ? AND exercise_id = ? AND skipped = 0 AND reps_done IS NOT NULL ORDER BY set_num'
   );
   const agg = (sessId, exId) => {
     const rows = setsFor.all(sessId, exId);
@@ -577,6 +577,7 @@ router.get('/:id/recap', (req, res) => {
     exercises.push({
       exercise_id: sc.exercise_id, name: sc.name, muscle_group: sc.muscle_group,
       is_bodyweight: repsOnly, verdict, tempo, pr,
+      display: liftDisplay(t.sets, p ? p.sets : null, { isBodyweight: repsOnly }),
       this: { top_weight: t.topW, top_reps: t.topReps, volume: Math.round(t.vol), sets: t.sets },
       prev: p ? { top_weight: p.topW, top_reps: p.topReps, volume: Math.round(p.vol) } : null,
     });

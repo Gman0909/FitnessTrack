@@ -1,5 +1,5 @@
 // Recap verdict tests — run with: node shared/recap.test.js
-import { liftVerdict, summarizeVerdicts, capVerdictToTargets, floorVerdictToTargets } from './recap.js';
+import { liftVerdict, summarizeVerdicts, capVerdictToTargets, floorVerdictToTargets, liftDisplay } from './recap.js';
 
 let passed = 0, failed = 0;
 function test(name, fn) {
@@ -63,6 +63,45 @@ test('non-down verdicts pass through even when every target met', () => {
   assertEq(floorVerdictToTargets('eased', true), 'eased');
   assertEq(floorVerdictToTargets('held', true), 'held');
   assertEq(floorVerdictToTargets('new', true), 'new');
+});
+
+console.log('\nliftDisplay:');
+
+const S = (w, ...reps) => reps.map(r => ({ weight: w, reps: r }));
+
+test('same weight, best set dropped but total rose → per-set reps with directions', () => {
+  // The real case: 41×12/9/5 → 41×10/10/8 is ▲ on volume; the top set alone reads 12 → 10.
+  const t = S(41, 10, 10, 8), p = S(41, 12, 9, 5);
+  assertEq(liftVerdict({ topW: 41, vol: 1148, reps: 28 }, { topW: 41, vol: 1066, reps: 26 }), 'up');
+  const d = liftDisplay(t, p);
+  assertEq(d.basis, 'sets'); assertEq(d.weight, 41);
+  assertEq(d.prev.join('/'), '12/9/5');
+  assertEq(d.this.map(s => `${s.reps}${s.dir[0]}`).join('/'), '10d/10u/8u');
+});
+
+test('no prior → top', () => assertEq(liftDisplay(S(41, 10), null).basis, 'top'));
+
+test('top weight changed → top (the weight is the story)', () =>
+  assertEq(liftDisplay(S(43, 8, 8), S(41, 12, 12)).basis, 'top'));
+
+test('extra set this week has no direction', () => {
+  const d = liftDisplay(S(20, 10, 10, 9), S(20, 10, 10));
+  assertEq(d.this[2].dir, null); assertEq(d.this[0].dir, 'same');
+});
+
+test('more than MAX_SETS_SHOWN sets → total reps', () => {
+  const d = liftDisplay(S(20, 8, 8, 8, 8, 8), S(20, 8, 8, 8, 8, 7));
+  assertEq(d.basis, 'reps'); assertEq(d.prev, 39); assertEq(d.this, 40); assertEq(d.weight, 20);
+});
+
+test('same top weight but mixed set weights → volume', () => {
+  const d = liftDisplay([{ weight: 40, reps: 10 }, { weight: 35, reps: 10 }], S(40, 10, 9));
+  assertEq(d.basis, 'volume'); assertEq(d.prev, 760); assertEq(d.this, 750);
+});
+
+test('bodyweight: per-set reps, weight null, ignores weight column', () => {
+  const d = liftDisplay(S(null, 12, 10), S(null, 12, 9), { isBodyweight: true });
+  assertEq(d.basis, 'sets'); assertEq(d.weight, null); assertEq(d.this[1].dir, 'up');
 });
 
 console.log('\nsummarizeVerdicts:');

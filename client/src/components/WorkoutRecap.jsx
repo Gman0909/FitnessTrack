@@ -247,8 +247,27 @@ export function WorkoutRecap({ data, onClose }) {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem' }}>
             {exercises.map(e => {
               const v = V[e.verdict];
-              const thisStr = e.is_bodyweight ? `${e.this.top_reps} reps` : `${fmtW(e.this.top_weight)}×${e.this.top_reps}`;
-              const prevStr = e.prev ? (e.is_bodyweight ? `${e.prev.top_reps}` : `${fmtW(e.prev.top_weight)}×${e.prev.top_reps}`) : null;
+              // Show the change on the axis that decided the verdict (shared/recap.js
+              // liftDisplay): the top set only when the weight moved; at the same
+              // weight, per-set reps coloured vs the same set last time.
+              const d = e.display ?? { basis: 'top' };
+              const wPre = d.weight != null ? `${fmtW(d.weight)}× ` : '';
+              const dirColor = { up: 'var(--success)', down: 'var(--danger)' };
+              let prevStr, thisStr;
+              if (d.basis === 'sets') {
+                prevStr = `${wPre}${d.prev.join('/')}`;
+                thisStr = d.this.map((s, i) => (
+                  <span key={i}>{i > 0 && '/'}<span style={{ color: dirColor[s.dir] ?? 'var(--muted)' }}>{s.reps}</span></span>
+                ));
+              } else if (d.basis === 'reps') {
+                prevStr = `${wPre}${d.prev}`; thisStr = `${d.this} reps`;
+              } else if (d.basis === 'volume') {
+                prevStr = Math.round(toDisp(d.prev)).toLocaleString();
+                thisStr = `${Math.round(toDisp(d.this)).toLocaleString()} ${unit}·reps`;
+              } else {
+                thisStr = e.is_bodyweight ? `${e.this.top_reps} reps` : `${fmtW(e.this.top_weight)}×${e.this.top_reps}`;
+                prevStr = e.prev ? (e.is_bodyweight ? `${e.prev.top_reps}` : `${fmtW(e.prev.top_weight)}×${e.prev.top_reps}`) : null;
+              }
               return (
                 <div key={e.exercise_id} style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', padding: '0.4rem 0', borderBottom: '1px solid var(--border)' }}>
                   <span style={{ width: 8, height: 8, borderRadius: '50%', background: mc(e.muscle_group), flexShrink: 0 }} />
