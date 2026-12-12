@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>FitnessTrack</title>
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
@@ -46,30 +46,35 @@
       *, *::before, *::after { box-sizing: border-box; }
       body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased; }
 
-      /* ── App shell: bottom tab bar on phones, sidebar from 900px ── */
+      /* ── App shell: bottom tab bar on phones, sidebar from 900px ──
+         viewport-fit=cover gives the page the full screen (an iOS home-screen
+         web app otherwise loses the status-bar / notch strips in landscape);
+         the safe-area insets keep content clear of them instead. */
+      :root { --sa-t: env(safe-area-inset-top, 0px); --sa-r: env(safe-area-inset-right, 0px);
+              --sa-b: env(safe-area-inset-bottom, 0px); --sa-l: env(safe-area-inset-left, 0px); }
       .ft-sidebar   { display: none; }
-      .ft-bottomnav { display: grid; }
-      .ft-main      { padding: 1rem 1rem calc(88px + env(safe-area-inset-bottom)); margin: 0 auto; }
+      .ft-bottomnav { display: grid; padding-left: var(--sa-l); padding-right: var(--sa-r); }
+      .ft-main      { padding: max(1rem, var(--sa-t)) calc(1rem + var(--sa-r)) calc(88px + var(--sa-b)) calc(1rem + var(--sa-l)); margin: 0 auto; }
       @media (max-width: 899px) {
         .ft-desktop-only { display: none !important; }
       }
       @media (min-width: 900px) {
-        .ft-sidebar   { display: flex; width: 232px; padding: 22px 14px; }
+        .ft-sidebar   { display: flex; width: calc(232px + var(--sa-l)); padding: max(22px, var(--sa-t)) 14px calc(22px + var(--sa-b)) calc(14px + var(--sa-l)); }
         .ft-bottomnav { display: none; }
-        .ft-shell     { padding-left: 232px; }
-        .ft-main      { padding: 1.75rem 2rem 3rem; }
+        .ft-shell     { padding-left: calc(232px + var(--sa-l)); }
+        .ft-main      { padding: max(1.75rem, var(--sa-t)) calc(2rem + var(--sa-r)) calc(3rem + var(--sa-b)) 2rem; }
         .ft-phone-only { display: none !important; }
       }
-      /* Workout page: a side panel joins the exercise list on wide screens. */
       /* 900–1199px (tablets, an opened foldable in landscape): the sidebar
          becomes an icon rail so nav + workout + side panel all fit. */
       @media (min-width: 900px) and (max-width: 1199px) {
-        .ft-sidebar    { width: 72px; padding: 18px 10px; }
-        .ft-shell      { padding-left: 72px; }
-        .ft-main       { padding: 1.25rem 1.25rem 2.5rem; }
+        .ft-sidebar    { width: calc(72px + var(--sa-l)); padding: max(18px, var(--sa-t)) 10px calc(18px + var(--sa-b)) calc(10px + var(--sa-l)); }
+        .ft-shell      { padding-left: calc(72px + var(--sa-l)); }
+        .ft-main       { padding: max(1.25rem, var(--sa-t)) calc(1.25rem + var(--sa-r)) calc(2.5rem + var(--sa-b)) 1.25rem; }
         .ft-side-label { display: none; }
         .ft-sidebar a, .ft-side-brand { justify-content: center; padding-left: 0 !important; padding-right: 0 !important; }
       }
+      /* Workout page: a side panel joins the exercise list on wide screens. */
       .ft-today-grid  { display: block; }
       .ft-today-side  { display: none; }
       @media (min-width: 900px) {

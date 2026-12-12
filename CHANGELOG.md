@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.2] - 2026-12-12
+
+### Fixed
+- **Home-screen web app on iOS kept the phone layout in landscape.** The page now uses the full screen (`viewport-fit=cover`) and pads its edges clear of the notch and status icons, so an opened foldable in landscape gets the three-column layout as a web app too, not just in Safari.
+
+---
+
 ## [1.9.1] - 2026-12-12
 
 ### Changed
