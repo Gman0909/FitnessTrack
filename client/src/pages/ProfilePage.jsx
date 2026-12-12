@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { api } from '../api/index.js';
 import { useAuth } from '../auth.jsx';
 import { Link } from 'react-router-dom';
@@ -128,6 +128,30 @@ export default function ProfilePage() {
           Log out
         </button>
       </div>
+      <ScreenInfo />
     </div>
+  );
+}
+
+// TEMPORARY diagnostic: the viewport the app actually gets (home-screen web
+// apps on iOS differ from Safari). Remove once the foldable layout is settled.
+function ScreenInfo() {
+  const read = () => {
+    const cs = getComputedStyle(document.documentElement);
+    const inset = k => parseFloat(cs.getPropertyValue(k)) || 0;
+    return { w: window.innerWidth, h: window.innerHeight, t: inset('--sa-t'), r: inset('--sa-r'), b: inset('--sa-b'), l: inset('--sa-l'),
+      app: window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true };
+  };
+  const [s, setS] = useState(read);
+  useEffect(() => {
+    const on = () => setS(read());
+    window.addEventListener('resize', on);
+    window.addEventListener('orientationchange', on);
+    return () => { window.removeEventListener('resize', on); window.removeEventListener('orientationchange', on); };
+  }, []);
+  return (
+    <p style={{ margin: '1.5rem 0 0', fontSize: '0.75rem', color: 'var(--dim)', fontVariantNumeric: 'tabular-nums' }}>
+      Screen {s.w} × {s.h} · {s.app ? 'web app' : 'browser'} · edges T{s.t} R{s.r} B{s.b} L{s.l}
+    </p>
   );
 }

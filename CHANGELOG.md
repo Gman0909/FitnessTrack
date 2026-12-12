@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.9.3] - 2026-12-12
+
+### Fixed
+- **iOS home-screen web app:** the status bar is now translucent, so the app runs underneath it instead of losing that width in landscape (kept clear of it by the safe-area padding). Re-add the app to the home screen if the layout doesn't change.
+
+### Temporary
+- A screen-size readout at the bottom of Profile, to diagnose the web-app layout on foldables. To be removed.
+
+---
+
 ## [1.9.2] - 2026-12-12
 
 ### Fixed
