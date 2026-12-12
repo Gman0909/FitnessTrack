@@ -102,7 +102,7 @@ client/src/
 - **"Today" is the user's local date**: never use `date('now')` / `toISOString()` in request handlers — use `req.today` (set by `localDate` middleware from the client's `X-Local-Date`). The client uses `localDateStr()` from `api/index.js`.
 - **Schema changes** go in `server/migrations.js` as a new versioned entry (never edit a shipped one). Pending migrations trigger an automatic snapshot first.
 - **Set logging goes through the outbox** (`api.queueLogSet` / `api.queueUnlogSet`), never a direct POST: it survives offline gaps and reloads. Anything that must see the final set server-side (recap, calendar refresh) waits on `outbox.whenIdle()`.
-- **Responsive layout** lives in CSS classes in `client/index.html` (inline styles can't hold media queries): `.ft-sidebar` / `.ft-bottomnav` / `.ft-desktop-only` / `.ft-phone-only` switch at 900px, `.ft-today-grid` adds the workout side panel at 1200px, `.ft-setgrid` sizes set-row columns.
+- **Responsive layout** lives in CSS classes in `client/index.html` (inline styles can't hold media queries): `.ft-sidebar` / `.ft-bottomnav` / `.ft-desktop-only` / `.ft-phone-only` switch at 900px; from 900px `.ft-today-grid` adds the workout side panel; 900–1199px the sidebar is an icon rail (`.ft-side-label` hidden) so all three columns fit an opened foldable in landscape (≈951px); `.ft-setgrid` sizes set-row columns.
 - **Access control**: admin-only routes use `requireAdmin`; exercise visibility is `owner_user_id IS NULL OR owner_user_id = user`; only the owner (or the admin, for shared rows) may change an exercise's name/muscle group/equipment.
 
 ## Algorithm (shared/algorithm.js)

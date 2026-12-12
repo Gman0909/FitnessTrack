@@ -54,18 +54,33 @@
         .ft-desktop-only { display: none !important; }
       }
       @media (min-width: 900px) {
-        .ft-sidebar   { display: flex; }
+        .ft-sidebar   { display: flex; width: 232px; padding: 22px 14px; }
         .ft-bottomnav { display: none; }
         .ft-shell     { padding-left: 232px; }
         .ft-main      { padding: 1.75rem 2rem 3rem; }
         .ft-phone-only { display: none !important; }
       }
       /* Workout page: a side panel joins the exercise list on wide screens. */
+      /* 900–1199px (tablets, an opened foldable in landscape): the sidebar
+         becomes an icon rail so nav + workout + side panel all fit. */
+      @media (min-width: 900px) and (max-width: 1199px) {
+        .ft-sidebar    { width: 72px; padding: 18px 10px; }
+        .ft-shell      { padding-left: 72px; }
+        .ft-main       { padding: 1.25rem 1.25rem 2.5rem; }
+        .ft-side-label { display: none; }
+        .ft-sidebar a, .ft-side-brand { justify-content: center; padding-left: 0 !important; padding-right: 0 !important; }
+      }
       .ft-today-grid  { display: block; }
       .ft-today-side  { display: none; }
+      @media (min-width: 900px) {
+        .ft-today-grid { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 16px; align-items: start; }
+        /* Sticky, and scrolls itself when taller than a short landscape screen. */
+        .ft-today-side { display: flex; flex-direction: column; gap: 14px; position: sticky; top: 1.25rem;
+                         max-height: calc(100vh - 2.5rem); overflow-y: auto; }
+      }
       @media (min-width: 1200px) {
-        .ft-today-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
-        .ft-today-side { display: flex; flex-direction: column; gap: 14px; position: sticky; top: 1.75rem; }
+        .ft-today-grid { grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; }
+        .ft-today-side { top: 1.75rem; max-height: calc(100vh - 3.5rem); }
       }
       /* Stats: cards flow into two columns on wide screens. */
       .ft-stats-grid { display: flex; flex-direction: column; gap: 12px; }

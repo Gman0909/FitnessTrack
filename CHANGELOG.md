@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.1] - 2026-12-12
+
+### Changed
+- **Three columns on foldables and tablets.** From 900px wide (e.g. an opened foldable in landscape) the sidebar becomes an icon rail and the workout side panel shows alongside, instead of waiting for 1200px. The side panel stays on screen while you scroll and scrolls by itself on short landscape screens.
+
+---
+
 ## [1.9.0] - 2026-12-12
 
 ### Changed

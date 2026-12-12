@@ -76,9 +76,9 @@ function SidebarUser({ user }) {
   const { pending, offline, text } = useSyncState();
   const color = !pending ? 'var(--success)' : offline ? 'var(--accent)' : 'var(--muted)';
   return (
-    <NavLink to="/profile" style={{ marginTop: 'auto', display: 'flex', alignItems: 'center', gap: '10px', padding: '10px', borderRadius: '12px', background: 'var(--surface)', textDecoration: 'none', color: 'var(--text)' }}>
+    <NavLink to="/profile" title={`${user.name} — ${text}`} style={{ marginTop: 'auto', display: 'flex', alignItems: 'center', gap: '10px', padding: '10px', borderRadius: '12px', background: 'var(--surface)', textDecoration: 'none', color: 'var(--text)' }}>
       <span style={{ width: '34px', height: '34px', borderRadius: '50%', background: 'var(--surface3)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.1rem', flexShrink: 0 }}>{user.glyph}</span>
-      <span style={{ minWidth: 0 }}>
+      <span className="ft-side-label" style={{ minWidth: 0 }}>
         <span style={{ display: 'block', fontSize: '0.88rem', fontWeight: '600', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user.name}</span>
         <span role="status" style={{ display: 'block', fontSize: '0.75rem', color }}>{text}</span>
       </span>
@@ -108,17 +108,18 @@ function AppShell() {
     <UnitContext.Provider value={unitCtx}>
 
       <aside className="ft-sidebar" aria-label="Main"
-        style={{ position: 'fixed', top: 0, bottom: 0, left: 0, width: '232px', flexDirection: 'column', gap: '4px', padding: '22px 14px', background: 'var(--nav-bg)', borderRight: '1px solid var(--border)', zIndex: 30 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '0 10px 22px' }}>
+        style={{ position: 'fixed', top: 0, bottom: 0, left: 0, flexDirection: 'column', gap: '4px', background: 'var(--nav-bg)', borderRight: '1px solid var(--border)', zIndex: 30 }}>
+        {/* Width and label visibility come from CSS: full at ≥1200px, an icon rail below. */}
+        <div className="ft-side-brand" style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '0 10px 22px' }}>
           <BarbellLogo size={24} />
-          <span style={{ fontWeight: '800', fontSize: '1rem', letterSpacing: '-0.01em' }}>FitnessTrack</span>
+          <span className="ft-side-label" style={{ fontWeight: '800', fontSize: '1rem', letterSpacing: '-0.01em' }}>FitnessTrack</span>
         </div>
         {TABS.map(t => (
-          <NavLink key={t.to} to={t.to} end={t.end} style={sideLinkStyle}>
-            {({ isActive }) => <><span style={{ display: 'flex', color: isActive ? 'var(--accent)' : 'inherit' }}><NavIcon name={t.icon} /></span>{t.label}</>}
+          <NavLink key={t.to} to={t.to} end={t.end} style={sideLinkStyle} title={t.label} aria-label={t.label}>
+            {({ isActive }) => <><span style={{ display: 'flex', color: isActive ? 'var(--accent)' : 'inherit' }}><NavIcon name={t.icon} /></span><span className="ft-side-label">{t.label}</span></>}
           </NavLink>
         ))}
-        <NavLink to="/setup" style={sideLinkStyle}><NavIcon name="setup" />Setup</NavLink>
+        <NavLink to="/setup" style={sideLinkStyle} title="Setup" aria-label="Setup"><NavIcon name="setup" /><span className="ft-side-label">Setup</span></NavLink>
         <SidebarUser user={user} />
       </aside>
 

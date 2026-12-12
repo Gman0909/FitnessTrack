@@ -5,9 +5,9 @@ import { fmtShort } from './helpers.js';
 
 // ── Session side panel (wide screens) ─────────────────────────────────────────
 // Session totals, the open exercise's volume trend and last time's numbers.
-// Rendered always; CSS (.ft-today-side) shows it from 1200px.
+// Rendered always; CSS (.ft-today-side) shows it from 900px.
 
-const WIDE = '(min-width: 1200px)';
+const WIDE = '(min-width: 900px)';
 
 function useIsWide() {
   const [wide, setWide] = useState(() => window.matchMedia?.(WIDE).matches ?? false);
