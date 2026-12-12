@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.9.5] - 2026-12-12
+
+### Changed
+- Navigation order is now **Workout · Stats · Plans · Profile** (tab bar and sidebar).
+
+### Removed
+- The temporary screen-size readout on Profile (the foldable layout is confirmed working).
+
+---
+
 ## [1.9.4] - 2026-12-12
 
 ### Fixed

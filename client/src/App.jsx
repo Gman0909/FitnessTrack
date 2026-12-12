@@ -18,8 +18,8 @@ import { BarbellLogo, NavIcon } from './ui.jsx';
 
 const TABS = [
   { to: '/',         end: true, icon: 'workout', label: 'Workout' },
-  { to: '/schedule',            icon: 'plans',   label: 'Plans'   },
   { to: '/stats',               icon: 'stats',   label: 'Stats'   },
+  { to: '/schedule',            icon: 'plans',   label: 'Plans'   },
   { to: '/profile',             icon: 'profile', label: 'Profile' },
 ];
 
