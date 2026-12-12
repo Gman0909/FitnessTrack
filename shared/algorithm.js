@@ -8,13 +8,16 @@
 //   actual_reps >= repMax              → weight bump: weight + increment, reps → repMin
 //   target_reps <= actual_reps < repMax → rep progress: reps → min(repMax, actual + step)
 //   repMin <= actual_reps < target_reps → hold: same weight, reps → logged reps (beat it to advance)
-//   actual_reps < repMin                → ease off — but only on the 2nd straight
-//                                          sub-floor session (priorFloorMiss); a
-//                                          single bad day holds and re-attempts.
+//   actual_reps < repMin                → ease off by exactly one increment — but
+//                                          only on the 2nd straight sub-floor
+//                                          session (priorFloorMiss); a single bad
+//                                          day holds and re-attempts.
 //   skipped / not logged                → unchanged
 //
 // When the weight actually used differs from the target's, the comparison
-// target is first re-scaled to preserve volume (see weightAdjustedTarget).
+// target is first re-scaled to preserve volume (see weightAdjustedTarget) —
+// rounded toward the target's reps, so a heavier weight always asks for fewer
+// reps and a lighter one for more.
 // Beyond a ±15% weight deviation there is no comparable target, so the set
 // simply climbs from the logged performance.
 //
@@ -43,12 +46,20 @@ function roundToHalf(value) {
 
 // Weight-deviation rep re-targeting. Real equipment can't always hit the
 // recommended weight; when the user trains within ±15% of the target weight,
-// the rep target re-derives to roughly preserve volume (weight × reps).
+// the rep target re-derives to preserve volume (weight × reps), rounded
+// toward the target's reps: a lighter weight rounds up (the fewest whole reps
+// that reach the target's volume), a heavier one rounds down — so the target's
+// own reps at any heavier weight beat the adjusted target. Clamped to the rep
+// range; within WEIGHT_EPS of the target weight it is the target's reps.
 // Beyond that band the deviation is too large to map onto the same target
 // ({ inBand: false }) — callers then drop the rep target / glyph and let
 // progression run target-free. `target.weight` and `actualWeight` must share
 // a unit; the ratio is unit-agnostic.
 export const WEIGHT_BAND = 0.15;
+// Weights within this many kg count as equal: a target shown in lbs (1 dp) and
+// logged as shown converts back to kg up to ~0.023 kg light. Far below any real
+// plate step (0.5 kg / 1 lb), so a genuine change is never absorbed.
+export const WEIGHT_EPS = 0.05;
 
 export function weightAdjustedTarget(target, actualWeight, opts = {}) {
   const repMin = opts.repMin ?? 8;
@@ -59,7 +70,10 @@ export function weightAdjustedTarget(target, actualWeight, opts = {}) {
     return { inBand: true, reps: target?.reps ?? repMin };
   const deviation = Math.abs(actualWeight - target.weight) / target.weight;
   if (deviation > WEIGHT_BAND) return { inBand: false, reps: null };
-  const adjusted = Math.round(target.reps * target.weight / actualWeight);
+  const exact = target.reps * target.weight / actualWeight;
+  const adjusted = Math.abs(actualWeight - target.weight) <= WEIGHT_EPS ? target.reps
+    : actualWeight > target.weight ? Math.floor(exact + 1e-9)
+    : Math.ceil(exact - 1e-9);
   return { inBand: true, reps: Math.max(repMin, Math.min(repMax, adjusted)) };
 }
 
@@ -143,37 +157,28 @@ export function nextExerciseTargets(setData, opts = {}) {
     }
     // Couldn't reach the floor → ease off, but only on the SECOND straight
     // sub-floor session; a single bad day holds the weight and re-attempts.
+    // The back-off is exactly the exercise's increment setting — not tempo-
+    // scaled, %-capped or re-rounded like a bump — so it lands on a loadable
+    // step. A weight no heavier than one increment holds rather than hit zero.
     if (actualReps < repMin) {
-      if (s.priorFloorMiss)
-        return { set_num: s.set_num, weight: Math.max(roundToHalf(baseW - incr), 0.5), reps: repMin };
+      if (s.priorFloorMiss && baseW - defaultIncrement > 0)
+        return { set_num: s.set_num, weight: Math.round((baseW - defaultIncrement) * 100) / 100, reps: repMin };
       return { set_num: s.set_num, weight: baseW, reps: repMin };
     }
-    // In range: use volume (kg×reps) to decide progress vs hold so that weight
-    // deviations are correctly accounted for — logging heavier for same reps
-    // is a beat, logging lighter for same reps is a miss, regardless of how
-    // the adjusted rep count rounds. Beyond ±15% there is no comparable target;
+    // In range: compare against the weight-adjusted rep target. It is rounded
+    // up from the volume (kg×reps) goal, so this is a volume comparison —
+    // logging heavier for the same reps is a beat, lighter for the same reps a
+    // miss, however small the difference. With no target weight (bootstrap) it
+    // is the plain rep target. Beyond ±15% there is no comparable target;
     // climb from the logged performance regardless.
     const cmp = weightAdjustedTarget(t, lg.weight_used, { repMin, repMax });
-    if (!cmp.inBand) {
+    if (!cmp.inBand || actualReps >= cmp.reps) {
       return { set_num: s.set_num, weight: baseW, reps: Math.min(repMax, actualReps + repStep) };
     }
-    if (t.weight != null && t.weight > 0 && baseW > 0) {
-      const targetVol = t.weight * t.reps;
-      const actualVol = baseW * actualReps;
-      if (actualVol >= targetVol - 0.01) {
-        return { set_num: s.set_num, weight: baseW, reps: Math.min(repMax, actualReps + repStep) };
-      }
-      // Short of the volume goal → hold exactly what was logged: same weight
-      // (already baseW = what was used), reps → logged reps. The set must be
-      // beaten before its target moves, so a missed target is never re-issued
-      // as the next ask (which would prescribe a jump up from a worse result).
-      return { set_num: s.set_num, weight: baseW, reps: Math.max(repMin, Math.min(repMax, actualReps)) };
-    }
-    // No target weight (bootstrap) → compare against the rep target directly;
-    // short of it, hold at the logged reps (consistent with the weighted path).
-    if (actualReps >= cmp.reps) {
-      return { set_num: s.set_num, weight: baseW, reps: Math.min(repMax, actualReps + repStep) };
-    }
+    // Short of the goal → hold exactly what was logged: same weight (already
+    // baseW = what was used), reps → logged reps. The set must be beaten before
+    // its target moves, so a missed target is never re-issued as the next ask
+    // (which would prescribe a jump up from a worse result).
     return { set_num: s.set_num, weight: baseW, reps: Math.max(repMin, Math.min(repMax, actualReps)) };
   });
 

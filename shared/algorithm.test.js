@@ -64,11 +64,29 @@ test('null target weight → use target reps', () => {
   assert(r.inBand); assertEq(r.reps, 10);
 });
 
-test('within band: scales reps to preserve volume', () => {
+test('within band: heavier weight scales reps down (rounding down)', () => {
   // target: 60kg × 10 reps. actual: 65kg (8.3% over) → adjusted ≈ 9.2 → 9
   const r = weightAdjustedTarget({ weight: 60, reps: 10 }, 65, { repMin: 8, repMax: 12 });
   assert(r.inBand);
   assertEq(r.reps, 9);
+});
+
+test('within band: any heavier weight asks for fewer reps than the target', () => {
+  // 60.5 × 10 would be the same reps at a heavier weight — a gain — so the
+  // adjusted target must sit below 10 for those reps to beat it.
+  assertEq(weightAdjustedTarget({ weight: 60, reps: 10 }, 60.5, { repMin: 8, repMax: 12 }).reps, 9);
+  assertEq(weightAdjustedTarget({ weight: 60, reps: 10 }, 62.5, { repMin: 8, repMax: 12 }).reps, 9);
+});
+
+test('within band: slightly lighter weight needs an extra rep', () => {
+  // 59.5 × 10 = 595 < 600 → 11 reps to meet the volume goal
+  assertEq(weightAdjustedTarget({ weight: 60, reps: 10 }, 59.5, { repMin: 8, repMax: 12 }).reps, 11);
+});
+
+test('lbs round-trip noise does not change the target', () => {
+  // 52.5 kg shown as 115.7 lbs → logged back as 52.481 kg: still the same weight
+  assertEq(weightAdjustedTarget({ weight: 52.5, reps: 10 }, 115.7 / 2.2046, { repMin: 8, repMax: 12 }).reps, 10);
+  assertEq(weightAdjustedTarget({ weight: 60, reps: 10 }, 60, { repMin: 8, repMax: 12 }).reps, 10);
 });
 
 test('beyond 15% band → inBand false', () => {
@@ -222,12 +240,49 @@ test('fast: ceiling bump uses a larger increment than normal', () => {
   assert(fast.weight > normal.weight, `fast bump ${fast.weight} should exceed normal ${normal.weight}`);
 });
 
-test('slow: deload uses a smaller (micro) increment than normal', () => {
+test('deload drops by exactly the increment setting, whatever the tempo', () => {
   const opt = { targetW: 100, targetR: 10, loggedW: 100, loggedR: 6, priorFloorMiss: true };
-  const slow   = nextExerciseTargets([makeSet(1, opt)], { ...WEIGHTED, tempo: 'slow' })[0];
-  const normal = nextExerciseTargets([makeSet(1, opt)], WEIGHTED)[0];
-  assertEq(normal.weight, 97.5);
-  assert(slow.weight > normal.weight, `slow deload ${slow.weight} should be gentler than normal ${normal.weight}`);
+  for (const tempo of ['slow', 'normal', 'fast'])
+    assertEq(nextExerciseTargets([makeSet(1, opt)], { ...WEIGHTED, tempo })[0].weight, 97.5, tempo);
+});
+
+test('deload respects a non-half-kg increment (no re-rounding)', () => {
+  const opt = { targetW: 60, targetR: 10, loggedW: 60, loggedR: 6, priorFloorMiss: true };
+  assertEq(nextExerciseTargets([makeSet(1, opt)], { ...WEIGHTED, increment: 1.25, tempo: 'slow' })[0].weight, 58.75);
+});
+
+test('deload is not capped at 10% of a light working weight', () => {
+  // 12 kg dumbbell, 2 kg steps: drops to 10, not 10.75 → 11
+  const opt = { targetW: 12, targetR: 10, loggedW: 12, loggedR: 6, priorFloorMiss: true };
+  assertEq(nextExerciseTargets([makeSet(1, opt)], { ...WEIGHTED, increment: 2 })[0].weight, 10);
+});
+
+test('deload never drops to zero — holds when weight <= increment', () => {
+  const opt = { targetW: 2.5, targetR: 10, loggedW: 2.5, loggedR: 6, priorFloorMiss: true };
+  assertEq(nextExerciseTargets([makeSet(1, opt)], WEIGHTED)[0].weight, 2.5);
+});
+
+test('later sets clamped by an eased-off set land on the eased weight', () => {
+  const sets = [
+    makeSet(1, { targetW: 60, targetR: 10, loggedW: 60, loggedR: 6, priorFloorMiss: true }),
+    makeSet(2, { targetW: 60, targetR: 10, loggedW: 60, loggedR: 10 }),
+  ];
+  const out = nextExerciseTargets(sets, { ...WEIGHTED, tempo: 'slow' });
+  assertEq(out[0].weight, 57.5);
+  assertEq(out[1].weight, 57.5);
+});
+
+test('tiny weight increase for the same reps counts as a beat', () => {
+  // 60.5 × 10 = 605 > 600 → climb, not hold
+  const [t] = nextExerciseTargets([makeSet(1, { targetW: 60, targetR: 10, loggedW: 60.5, loggedR: 10 })], WEIGHTED);
+  assertEq(t.reps, 11);
+  assertEq(t.weight, 60.5);
+});
+
+test('tiny weight decrease for the same reps is a miss (hold)', () => {
+  const [t] = nextExerciseTargets([makeSet(1, { targetW: 60, targetR: 10, loggedW: 59.5, loggedR: 10 })], WEIGHTED);
+  assertEq(t.reps, 10);
+  assertEq(t.weight, 59.5);
 });
 
 // ── nextExerciseTargets — bodyweight (repsOnly) ───────────────────────────────

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useUnit } from '../../units.js';
-import { weightAdjustedTarget } from '../../../../shared/algorithm.js';
+import { weightAdjustedTarget, setPerformance, WEIGHT_EPS } from '../../../../shared/algorithm.js';
 
 // ── Set row ────────────────────────────────────────────────────────────────────
 
@@ -88,26 +88,21 @@ export function SetRow({
   const repsEntered = reps !== '' && parseInt(reps, 10) >= 1;
   const canLog = !isReadOnly && (isLogged || (weightFilled && (repsEntered || !outOfBand)));
 
-  // Actual-vs-target glyph. Suppressed on first-time sets and out-of-band
-  // weight deviations. Within the ±15% weight band, volume (kg × reps) drives
-  // the comparison so that logging a heavier weight for the same reps correctly
-  // shows ▲ rather than =.
+  // Actual-vs-target glyph, against the rep target shown on the card (the
+  // weight-adjusted one when the weight deviates): hitting it exactly is =,
+  // beating it ▲, falling short ▼. Suppressed on first-time sets and
+  // out-of-band weight deviations. The algorithm climbs on = or ▲ and holds
+  // on ▼, so the glyph always matches what happens to the next target.
   const loggedReps = parseInt(reps, 10);
-  let perf = null;
-  if (isLogged && !outOfBand && Number.isFinite(loggedReps) && targetReps != null && set.prev_reps != null) {
-    if (adj && adj.inBand && set.weight != null && set.weight > 0) {
-      const wKg = toKg(parseFloat(effWeight));
-      const actualVol = wKg * loggedReps;
-      const targetVol = set.weight * set.reps;
-      // Tolerate the whole-rep rounding of the displayed (weight-adjusted) target:
-      // within half a rep of the target volume counts as "met", so hitting the
-      // shown rep target after a small weight deviation isn't mis-flagged ▲/▼.
-      const tol = wKg * 0.5;
-      perf = actualVol > targetVol + tol ? 'up' : actualVol < targetVol - tol ? 'down' : 'met';
-    } else {
-      perf = loggedReps > targetReps ? 'up' : loggedReps === targetReps ? 'met' : 'down';
-    }
-  }
+  let perf = (isLogged && !outOfBand && Number.isFinite(loggedReps) && targetReps != null && set.prev_reps != null)
+    ? setPerformance(targetReps, loggedReps)
+    : null;
+  // A heavier weight for the target's own reps is always a gain. The adjusted
+  // target normally drops below those reps, but can't go under repMin — so at
+  // the rep floor it would otherwise read =.
+  if (perf === 'met' && adj && set.weight > 0 && loggedReps >= set.reps
+      && toKg(parseFloat(effWeight)) > set.weight + WEIGHT_EPS)
+    perf = 'up';
   const perfGlyph = { up: '▲', met: '=', down: '▼' };
   const perfColor = { up: 'var(--success)', met: 'var(--dim)', down: 'var(--danger)' };
 
