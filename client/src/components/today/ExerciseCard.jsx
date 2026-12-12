@@ -193,7 +193,7 @@ export function ExerciseCard({ exercise, isOpen, onToggle, onFocusCard, onAddSet
           <label style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '10px', fontSize: '0.8rem', color: 'var(--muted)' }}>
             Bodyweight
             <input
-              type="number" inputMode="decimal" value={bodyweightStr} min="0" step="0.5"
+              type="number" inputMode="decimal" autoComplete="off" value={bodyweightStr} min="0" step="0.5"
               onChange={e => onBodyweightChange?.(e.target.value)}
               placeholder={unit === 'lbs' ? '160' : '70'}
               disabled={bwLocked}

@@ -131,7 +131,7 @@ export function SetRow({
     <div className={gridClass} style={{ ...rowBase, background: isLogged ? 'var(--checked-bg)' : 'transparent', marginBottom: '4px' }}>
       {setNum}{lastCol}
       {!isBodyweight && (
-        <input type="number" inputMode="decimal" className="ft-set-input" value={weight} onChange={e => onWeightChange(e.target.value)}
+        <input type="number" inputMode="decimal" autoComplete="off" className="ft-set-input" value={weight} onChange={e => onWeightChange(e.target.value)}
           onFocus={handleFocusSelect} onKeyDown={handleKeyDown}
           onBlur={() => setEvalWeight(weight)}
           aria-label={`Set ${set.set_num} weight (${unit})`}
@@ -141,7 +141,7 @@ export function SetRow({
         />
       )}
       <div style={{ position: 'relative' }}>
-        <input type="number" inputMode="numeric" className="ft-set-input" value={reps} onChange={e => onRepsChange(e.target.value)}
+        <input type="number" inputMode="numeric" autoComplete="off" className="ft-set-input" value={reps} onChange={e => onRepsChange(e.target.value)}
           onFocus={handleFocusSelect} onKeyDown={handleKeyDown}
           aria-label={`Set ${set.set_num} reps`}
           placeholder={outOfBand ? '?' : (targetReps != null ? String(targetReps) : 'reps')} min="1" max="999"

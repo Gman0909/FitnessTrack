@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.6] - 2026-12-12
+
+### Fixed
+- The weight, reps and bodyweight boxes no longer invite the phone keyboard's contact AutoFill (`autocomplete="off"`).
+
+---
+
 ## [1.9.5] - 2026-12-12
 
 ### Changed
