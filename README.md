@@ -5,12 +5,17 @@ A free, open-source, self-hosted progressive overload tracker for strength train
 Runs on a Raspberry Pi, a home server, or any machine with Node.js. Your data stays on your hardware.
 
 
-| <img height="768" alt="Screenshot 2026-05-18 084721" src="https://github.com/user-attachments/assets/7194704d-c4c8-4ec2-8428-39598b8e9347" /> | <img width="394" height="768" alt="FitnessTrack progression feedback — per-set targets advance automatically via double progression" src="https://github.com/user-attachments/assets/a42cf1b7-8edc-44d0-b97c-a6ba0022d9bd" /> | <img width="396" height="768" alt="FitnessTrack workout plan calendar — week-by-week session grid with completion status" src="https://github.com/user-attachments/assets/ef5f2243-1bf8-4a10-a4f2-425cf770bb6d" /><br> | <img height="768" alt="image" src="https://github.com/user-attachments/assets/cd8240bb-644f-43d2-bfae-c8188cf9e09a" /> |
-| --------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-
-
-
-
+<p align="center">
+  <img src="docs/screenshots/workout-phone.png" width="260" alt="Workout screen on a phone — finished exercises collapse to a one-line summary with ▲ / = / ▼ per set; unfinished ones stay open">
+  <img src="docs/screenshots/calendar-phone.png" width="260" alt="Plan calendar — week-by-week session grid with completion status and plan length">
+  <img src="docs/screenshots/stats-phone.png" width="260" alt="Stats on a phone — totals, weekly volume and volume per workout">
+</p>
+<p align="center">
+  <img src="docs/screenshots/workout-desktop.png" width="800" alt="Workout screen on desktop — sidebar navigation, week/day pickers and a session panel with the focused exercise's trend and last time's numbers">
+</p>
+<p align="center">
+  <img src="docs/screenshots/stats-desktop.png" width="800" alt="Stats on desktop — weekly volume bars, volume per workout, volume and progress by muscle group">
+</p>
 
 ## Features
 
@@ -21,6 +26,8 @@ Runs on a Raspberry Pi, a home server, or any machine with Node.js. Your data st
 - **Calendar view** — see every workout in a grid across weeks; navigate to any past or future session
 - **Per-session logging** — log weight and reps per set; skip individual sets or entire sessions
 - **Actual-vs-target feedback** — a per-set ▲ / = / ▼ glyph shows whether you beat, met, or missed each target
+- **Built for phone and desktop** — a bottom tab bar and large tap targets on phones; a sidebar, week/day pickers and a session panel (the focused exercise's trend and last time's numbers) on wide screens
+- **Superset-friendly logging** — every unfinished exercise stays open so you can alternate between them; finished ones collapse to a one-line summary of what you logged
 - **Exercise history** — per-exercise volume, top weight and estimated 1-rep max charts
 - **Works on patchy gym Wi-Fi** — logged sets are saved on the device first and synced as soon as there's a connection; installable as an app (offline start needs HTTPS — see below)
 - **Deload suggestions** — when most of your lifts come up short two sessions running, the app suggests a lighter week
@@ -30,7 +37,7 @@ Runs on a Raspberry Pi, a home server, or any machine with Node.js. Your data st
 - **Equipment filter** — select your available equipment; the exercise picker only shows relevant exercises
 - **Custom exercises** — create exercises not in the built-in library
 - **Weight units** — switch between kg and lbs; conversions are display-only, data is always stored in kg
-- **Dark theme** — designed for gym lighting
+- **Dark theme** — designed for gym lighting, with muscle-group colours chosen to stay distinguishable with colour-blindness
 
 FitnessTrack is a self-hosted alternative to apps like Hevy, Strong, and JEFIT for lifters who want full control over their data. No account required beyond your own server, no paywalled features, no ads.
 
@@ -419,7 +426,7 @@ For LAN access only, use a self-signed certificate or [mkcert](https://github.co
 
 1. Navigate to the app in a browser
 2. Click **Register** and create your account (name, avatar glyph, username, password). This first account is the **admin**. After it exists, sign-up closes; to add another person, turn on **Setup → Allow new sign-ups**, let them register, then turn it off again
-3. Go to **Setup** → select the equipment you have access to
+3. Go to **Setup** (in the sidebar on desktop; **Profile → Equipment & custom exercises** on a phone) → select the equipment you have access to
 4. Go to **Plans** → create a new plan, choose your training days
 5. Click into the plan → **Configure** → add exercises to each day
 6. Click **Activate** on the plan
@@ -479,7 +486,7 @@ All data is stored in a single SQLite file (`fitness.db` by default).
 
 **Automatic snapshots** — the server writes a copy of the database to `backups/` (next to `fitness.db`) before applying a schema migration, before an in-app update and before a restore. The newest 10 are kept.
 
-**Per-account backup** — **Stats → Backup & restore → Download full backup** saves your plans, targets and every logged set as one JSON file. **Restore from backup…** loads such a file into your account (it replaces that account's current data, after a server-side snapshot), so you can move to a new server without copying the database.
+**Per-account backup** — **Profile → Your data → Backup & restore → Download full backup** saves your plans, targets and every logged set as one JSON file. **Restore from backup…** loads such a file into your account (it replaces that account's current data, after a server-side snapshot), so you can move to a new server without copying the database.
 
 **Whole-database backup** — copy the file while the server is stopped. To restore, replace the file and restart.
 

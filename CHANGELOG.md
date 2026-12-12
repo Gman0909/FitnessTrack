@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.9.0] - 2026-12-12
+
+### Changed
+- **New look, built for phone and desktop.** Phones get a bottom tab bar (Workout / Plans / Stats / Profile) and larger tap targets; screens 900px and wider get a sidebar. A darker, calmer palette, with muscle-group colours re-chosen so they stay distinguishable with colour-blindness.
+- **Workout screen.** A header with week, day and a progress bar; compact set rows (set · last time · weight · reps · tick) with logged rows tinted. Every unfinished exercise stays open, so supersets need no extra taps; finished ones collapse to a one-line summary of what was logged (e.g. `36 kg · 10▲ 8=`). History, Edit exercise and Remove last set moved into a ⋯ menu on each exercise.
+- **Desktop workout.** Week and day pickers in the header, and from 1200px a side panel with the session's totals, the focused exercise's volume trend and last time's numbers.
+- **Stats** is laid out as cards (two columns on desktop); weekly volume is a bar chart and the muscle-group donut became labelled bars. Every section is kept.
+- **Exports, backup & restore and data reset moved to Profile → Your data.** Setup and Log out are reached from Profile (and the desktop sidebar).
+- The **"="** (hit the target exactly) glyph is bold and blue, so it reads as a result alongside ▲ and ▼.
+- **Easing off respects the increment.** After a second session below the rep floor, the weight drops by exactly the exercise's increment.
+
+### Fixed
+- The per-set glyph judges against the target that is shown: hitting the shown number is always "=", and the same reps at a heavier weight is ▲.
+- A workout-recap row shows the change on the axis that decided its verdict.
+
+---
+
 ## [1.8.0] - 2026-11-13
 
 ### Added

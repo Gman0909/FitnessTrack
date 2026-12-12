@@ -7,38 +7,82 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta name="theme-color" content="#181818" />
+    <meta name="theme-color" content="#0f1012" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
     <style>
       :root {
-        --bg:        #0f0f0f;
-        --surface:   #181818;
-        --surface2:  #212121;
-        --surface3:  #2a2a2a;
-        --border:    #2c2c2c;
-        --text:      #ececec;
-        --muted:     #aaa;
-        --dim:       #9a9a9a;
-        --btn:       #ececec;
-        --btn-text:  #0f0f0f;
-        --success:   #4caf50;
-        --danger:    #e05555;
-        --input-bg:  #141414;
-        --checked-bg:#152015;
+        --bg:        #0f1012;
+        --surface:   #17181b;
+        --surface2:  #1f2125;
+        --surface3:  #2a2d32;
+        --border:    #2a2d32;
+        --border-strong: #3a3d44;
+        --text:      #ededed;
+        --muted:     #a0a4ab;
+        --dim:       #8a8f97;
+        --btn:       #ededed;
+        --btn-text:  #0f1012;
+        --accent:    #f0a030;
+        --success:   #4cc38a;
+        --met:       #4ea1f5;   /* "=" glyph: hit the target exactly */
+        --danger:    #ef6461;
+        --input-bg:  #0f1012;
+        --checked-bg:#15231c;
+        --nav-bg:    #141518;
 
-        /* muscle group accent colours */
-        --mc-chest:     #f07098;
-        --mc-back:      #3cc9b0;
-        --mc-shoulders: #f0a030;
-        --mc-biceps:    #3cc9b0;
-        --mc-triceps:   #f07098;
-        --mc-legs:      #b088e8;
-        --mc-core:      #4caf50;
-        --mc-default:   #9a9a9a;
+        /* muscle group colours — a colour-blind-safe categorical set
+           (validated adjacent order: chest, back, legs, shoulders, biceps,
+           core, triceps). Always shown beside the muscle's name. */
+        --mc-chest:     #338ced;
+        --mc-back:      #e76624;
+        --mc-legs:      #00a888;
+        --mc-shoulders: #d28e05;
+        --mc-biceps:    #e24d8b;
+        --mc-core:      #0aac23;
+        --mc-triceps:   #9887ef;
+        --mc-default:   #8a8f97;
       }
       *, *::before, *::after { box-sizing: border-box; }
-      body { margin: 0; font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); }
+      body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased; }
+
+      /* ── App shell: bottom tab bar on phones, sidebar from 900px ── */
+      .ft-sidebar   { display: none; }
+      .ft-bottomnav { display: grid; }
+      .ft-main      { padding: 1rem 1rem calc(88px + env(safe-area-inset-bottom)); margin: 0 auto; }
+      @media (max-width: 899px) {
+        .ft-desktop-only { display: none !important; }
+      }
+      @media (min-width: 900px) {
+        .ft-sidebar   { display: flex; }
+        .ft-bottomnav { display: none; }
+        .ft-shell     { padding-left: 232px; }
+        .ft-main      { padding: 1.75rem 2rem 3rem; }
+        .ft-phone-only { display: none !important; }
+      }
+      /* Workout page: a side panel joins the exercise list on wide screens. */
+      .ft-today-grid  { display: block; }
+      .ft-today-side  { display: none; }
+      @media (min-width: 1200px) {
+        .ft-today-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
+        .ft-today-side { display: flex; flex-direction: column; gap: 14px; position: sticky; top: 1.75rem; }
+      }
+      /* Stats: cards flow into two columns on wide screens. */
+      .ft-stats-grid { display: flex; flex-direction: column; gap: 12px; }
+      @media (min-width: 900px) {
+        .ft-stats-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+      }
+      .ft-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; }
+      .ft-row-btn:hover { background: var(--surface3); }
+      /* Set rows: set · last · kg · reps · tick (bodyweight drops kg). */
+      .ft-setgrid    { display: grid; gap: 8px; align-items: center; grid-template-columns: 26px minmax(0, 1fr) 74px 74px 44px; }
+      .ft-setgrid.bw { grid-template-columns: 26px minmax(0, 1fr) 96px 44px; }
+      @media (min-width: 900px) {
+        .ft-setgrid    { grid-template-columns: 36px minmax(0, 1fr) 110px 110px 48px; gap: 12px; }
+        .ft-setgrid.bw { grid-template-columns: 36px minmax(0, 1fr) 140px 48px; }
+      }
+      .ft-set-input:focus { border-color: var(--accent) !important; outline: none; }
+      .ft-set-input:disabled { -webkit-text-fill-color: var(--text); opacity: 1; }
       button { cursor: pointer; }
       select, input, option { color-scheme: dark; }
       /* Hide native number-input spinners — they clash with the per-set

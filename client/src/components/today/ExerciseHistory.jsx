@@ -3,20 +3,6 @@ import { api } from '../../api/index.js';
 import { useUnit } from '../../units.js';
 import { MuscleGroupBadge } from './MuscleGroupBadge.jsx';
 
-// ── History icon ──────────────────────────────────────────────────────────────
-
-export function HistoryIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor"
-      strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M13 8A5 5 0 1 1 8 3" />
-      <polyline points="5.5,1.5 8,3 5.5,4.5" />
-      <line x1="8" y1="8" x2="8" y2="5.8" />
-      <line x1="8" y1="8" x2="10.2" y2="8" />
-    </svg>
-  );
-}
-
 // ── History chart ──────────────────────────────────────────────────────────────
 
 // metric: 'volume' | 'weight' (top weight) | 'e1rm' (estimated 1-rep max)

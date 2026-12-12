@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef } from 'react';
-import { Routes, Route, NavLink, useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { Routes, Route, NavLink, useLocation } from 'react-router-dom';
 import TodayPage      from './pages/TodayPage.jsx';
 import PlansPage      from './pages/PlansPage.jsx';
 import PlanDetailPage from './pages/PlanDetailPage.jsx';
@@ -9,28 +9,40 @@ import { SetupPage }  from './pages/stubs.jsx';
 import { StatsPage }  from './pages/StatsPage.jsx';
 import { UnitContext, useUnitProvider } from './units.js';
 import { AuthProvider, useAuth } from './auth.jsx';
-import { api, outbox } from './api/index.js';
-import { BarbellLogo } from './ui.jsx';
+import { outbox } from './api/index.js';
+import { BarbellLogo, NavIcon } from './ui.jsx';
 
-// ── Nav link style ────────────────────────────────────────────────────────────
+// ── Navigation ────────────────────────────────────────────────────────────────
+// Phones get a bottom tab bar (thumb reach); from 900px a left sidebar. Both
+// render always — CSS (.ft-bottomnav / .ft-sidebar in index.html) shows one.
 
-const linkStyle = ({ isActive }) => ({
-  fontWeight: isActive ? '600' : 'normal',
-  textDecoration: 'none',
+const TABS = [
+  { to: '/',         end: true, icon: 'workout', label: 'Workout' },
+  { to: '/schedule',            icon: 'plans',   label: 'Plans'   },
+  { to: '/stats',               icon: 'stats',   label: 'Stats'   },
+  { to: '/profile',             icon: 'profile', label: 'Profile' },
+];
+
+const bottomLinkStyle = ({ isActive }) => ({
+  display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '3px',
+  minHeight: '56px', textDecoration: 'none', fontSize: '0.7rem',
+  fontWeight: isActive ? '600' : '500',
+  color: isActive ? 'var(--accent)' : 'var(--dim)',
+});
+
+const sideLinkStyle = ({ isActive }) => ({
+  display: 'flex', alignItems: 'center', gap: '12px', height: '44px', padding: '0 12px',
+  borderRadius: '10px', textDecoration: 'none', fontSize: '0.9rem',
+  fontWeight: isActive ? '600' : '500',
+  background: isActive ? 'var(--surface3)' : 'transparent',
   color: isActive ? 'var(--text)' : 'var(--muted)',
-  padding: '0.85rem 1rem',
-  minHeight: '44px',
-  display: 'flex',
-  alignItems: 'center',
-  borderBottom: isActive ? '2px solid var(--text)' : '2px solid transparent',
-  whiteSpace: 'nowrap',
-  fontSize: '0.95rem',
 });
 
 // ── Sync status ───────────────────────────────────────────────────────────────
-// Shows only while logged sets are waiting to reach the server.
+// Logged sets waiting to reach the server. `compact` is the floating phone
+// pill (only while something is pending); the sidebar variant always shows.
 
-function SyncStatus() {
+function useSyncState() {
   const [q, setQ] = useState(outbox.state());
   const [online, setOnline] = useState(navigator.onLine);
   useEffect(() => outbox.subscribe(setQ), []);
@@ -39,16 +51,38 @@ function SyncStatus() {
     window.addEventListener('online', up); window.addEventListener('offline', down);
     return () => { window.removeEventListener('online', up); window.removeEventListener('offline', down); };
   }, []);
-  if (!q.pending) return null;
   const n = q.pending === 1 ? '1 set' : `${q.pending} sets`;
   const offline = !online || q.waiting;
-  const color = offline ? 'var(--mc-shoulders)' : 'var(--muted)';
+  return { pending: q.pending, offline, text: !q.pending ? 'All sets synced' : offline ? `${n} waiting to sync` : `Saving ${n}…` };
+}
+
+function SyncPill() {
+  const { pending, offline, text } = useSyncState();
+  if (!pending) return null;
+  const color = offline ? 'var(--accent)' : 'var(--muted)';
   return (
-    <span role="status" title={offline ? 'Saved on this device — will sync when the connection is back' : 'Saving to the server'}
-      style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.75rem', color }}>
-      <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: color, flexShrink: 0 }} />
-      {offline ? `${n} waiting to sync` : `Saving ${n}…`}
-    </span>
+    <div role="status" className="ft-phone-only"
+      title={offline ? 'Saved on this device — will sync when the connection is back' : 'Saving to the server'}
+      style={{ position: 'fixed', left: '50%', transform: 'translateX(-50%)', bottom: 'calc(80px + env(safe-area-inset-bottom))', zIndex: 40,
+        display: 'inline-flex', alignItems: 'center', gap: '0.45rem', padding: '0.4rem 0.8rem', borderRadius: '999px',
+        background: 'var(--surface2)', border: '1px solid var(--border)', fontSize: '0.75rem', color, whiteSpace: 'nowrap' }}>
+      <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: color }} />
+      {text}
+    </div>
+  );
+}
+
+function SidebarUser({ user }) {
+  const { pending, offline, text } = useSyncState();
+  const color = !pending ? 'var(--success)' : offline ? 'var(--accent)' : 'var(--muted)';
+  return (
+    <NavLink to="/profile" style={{ marginTop: 'auto', display: 'flex', alignItems: 'center', gap: '10px', padding: '10px', borderRadius: '12px', background: 'var(--surface)', textDecoration: 'none', color: 'var(--text)' }}>
+      <span style={{ width: '34px', height: '34px', borderRadius: '50%', background: 'var(--surface3)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.1rem', flexShrink: 0 }}>{user.glyph}</span>
+      <span style={{ minWidth: 0 }}>
+        <span style={{ display: 'block', fontSize: '0.88rem', fontWeight: '600', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user.name}</span>
+        <span role="status" style={{ display: 'block', fontSize: '0.75rem', color }}>{text}</span>
+      </span>
+    </NavLink>
   );
 }
 
@@ -56,17 +90,8 @@ function SyncStatus() {
 
 function AppShell() {
   const unitCtx           = useUnitProvider();
-  const { user, setUser } = useAuth();
-  const navigate          = useNavigate();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const menuRef = useRef(null);
-
-  useEffect(() => {
-    if (!menuOpen) return;
-    function close(e) { if (!menuRef.current?.contains(e.target)) setMenuOpen(false); }
-    document.addEventListener('mousedown', close);
-    return () => document.removeEventListener('mousedown', close);
-  }, [menuOpen]);
+  const { user }          = useAuth();
+  const { pathname }      = useLocation();
 
   if (user === undefined) return (
     <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg)' }}>
@@ -76,84 +101,50 @@ function AppShell() {
 
   if (!user) return <AuthPage />;
 
-  async function handleLogout() {
-    await api.logout();
-    // Drop cached API responses so the next account on this device can't see them offline.
-    try { await caches?.delete('ft-api'); } catch { /* no Cache API */ }
-    setUser(null);
-  }
-
-  const menuItemStyle = {
-    display: 'flex', alignItems: 'center', width: '100%',
-    padding: '0.85rem 1rem', minHeight: '48px',
-    background: 'none', border: 'none', textAlign: 'left',
-    fontSize: '0.95rem', cursor: 'pointer', color: 'var(--text)',
-    textDecoration: 'none',
-  };
+  // The workout and stats screens use the extra width; forms and lists stay narrow.
+  const wide = pathname === '/' || pathname === '/stats';
 
   return (
     <UnitContext.Provider value={unitCtx}>
 
-      {/* Brand header */}
-      <div style={{ background: 'var(--surface)', borderBottom: '1px solid var(--border)', padding: '0.6rem 1rem', display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
-        <BarbellLogo size={22} />
-        <span style={{ fontWeight: '800', fontSize: '1rem', color: 'var(--text)', letterSpacing: '-0.01em' }}>FitnessTrack</span>
-        <SyncStatus />
+      <aside className="ft-sidebar" aria-label="Main"
+        style={{ position: 'fixed', top: 0, bottom: 0, left: 0, width: '232px', flexDirection: 'column', gap: '4px', padding: '22px 14px', background: 'var(--nav-bg)', borderRight: '1px solid var(--border)', zIndex: 30 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '0 10px 22px' }}>
+          <BarbellLogo size={24} />
+          <span style={{ fontWeight: '800', fontSize: '1rem', letterSpacing: '-0.01em' }}>FitnessTrack</span>
+        </div>
+        {TABS.map(t => (
+          <NavLink key={t.to} to={t.to} end={t.end} style={sideLinkStyle}>
+            {({ isActive }) => <><span style={{ display: 'flex', color: isActive ? 'var(--accent)' : 'inherit' }}><NavIcon name={t.icon} /></span>{t.label}</>}
+          </NavLink>
+        ))}
+        <NavLink to="/setup" style={sideLinkStyle}><NavIcon name="setup" />Setup</NavLink>
+        <SidebarUser user={user} />
+      </aside>
+
+      <div className="ft-shell">
+        <main className="ft-main" style={{ maxWidth: wide ? '1120px' : '720px' }}>
+          <Routes>
+            <Route path="/"             element={<TodayPage />} />
+            <Route path="/schedule"     element={<PlansPage />} />
+            <Route path="/schedule/:id" element={<PlanDetailPage />} />
+            <Route path="/stats"        element={<StatsPage />} />
+            <Route path="/profile"      element={<ProfilePage />} />
+            <Route path="/setup"        element={<SetupPage />} />
+          </Routes>
+        </main>
       </div>
 
-      {/* Nav bar */}
-      <nav style={{ display: 'flex', alignItems: 'stretch', borderBottom: '1px solid var(--border)', background: 'var(--surface)' }}>
-        <div style={{ display: 'flex', overflowX: 'auto', flex: 1 }}>
-          <NavLink to="/"         end style={linkStyle}>Workout</NavLink>
-          <NavLink to="/schedule"     style={linkStyle}>Plans</NavLink>
-          <NavLink to="/stats"        style={linkStyle}>Stats</NavLink>
-        </div>
-
-        {/* User dropdown */}
-        <div ref={menuRef} style={{ position: 'relative', flexShrink: 0, display: 'flex' }}>
-          <button
-            onClick={() => setMenuOpen(o => !o)}
-            aria-label="Account menu"
-            style={{
-              display: 'flex', alignItems: 'center', gap: '0.4rem',
-              background: 'none', border: 'none', color: 'var(--text)',
-              cursor: 'pointer', padding: '0.6rem 0.85rem', minHeight: '44px',
-              fontSize: '0.9rem',
-            }}
-          >
-            <span style={{ fontSize: '1.2rem', lineHeight: 1 }}>{user.glyph}</span>
-            <span style={{ fontWeight: '500', maxWidth: '100px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user.name}</span>
-            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" style={{ flexShrink: 0, transition: 'transform 0.15s', transform: menuOpen ? 'rotate(180deg)' : 'rotate(0deg)', color: 'var(--muted)' }}>
-              <path d="M2 4l4 4 4-4" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
-          </button>
-
-          {menuOpen && (
-            <div style={{
-              position: 'absolute', right: 0, top: 'calc(100% + 2px)',
-              background: 'var(--surface2)', border: '1px solid var(--border)',
-              borderRadius: '8px', overflow: 'hidden',
-              zIndex: 50, minWidth: '180px',
-              boxShadow: '0 6px 16px rgba(0,0,0,0.35)',
-            }}>
-              <NavLink to="/profile" onClick={() => setMenuOpen(false)} style={{ ...menuItemStyle, borderBottom: '1px solid var(--border)' }}>Profile</NavLink>
-              <NavLink to="/setup"   onClick={() => setMenuOpen(false)} style={{ ...menuItemStyle, borderBottom: '1px solid var(--border)' }}>Setup</NavLink>
-              <button onClick={() => { handleLogout(); setMenuOpen(false); }} style={{ ...menuItemStyle, color: 'var(--danger)' }}>Log out</button>
-            </div>
-          )}
-        </div>
+      <SyncPill />
+      <nav className="ft-bottomnav" aria-label="Main"
+        style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 30, gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+          background: 'var(--nav-bg)', borderTop: '1px solid var(--border)', paddingBottom: 'env(safe-area-inset-bottom)' }}>
+        {TABS.map(t => (
+          <NavLink key={t.to} to={t.to} end={t.end} style={bottomLinkStyle}>
+            <NavIcon name={t.icon} />{t.label}
+          </NavLink>
+        ))}
       </nav>
-
-      <main style={{ padding: '1rem', maxWidth: '640px', margin: '0 auto' }}>
-        <Routes>
-          <Route path="/"             element={<TodayPage />} />
-          <Route path="/schedule"     element={<PlansPage />} />
-          <Route path="/schedule/:id" element={<PlanDetailPage />} />
-          <Route path="/stats"        element={<StatsPage />} />
-          <Route path="/profile"      element={<ProfilePage />} />
-          <Route path="/setup"        element={<SetupPage />} />
-        </Routes>
-      </main>
     </UnitContext.Provider>
   );
 }

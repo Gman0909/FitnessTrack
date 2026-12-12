@@ -5,10 +5,51 @@ import { useUnit } from '../units.js';
 import { ExerciseEditModal } from '../components/ExerciseEditModal.jsx';
 import { WorkoutRecap } from '../components/WorkoutRecap.jsx';
 import { weightAdjustedTarget } from '../../../shared/algorithm.js';
-import { DAY_LABELS, fmtDate } from '../components/today/helpers.js';
+import { DAY_LABELS, DAY_SHORT, fmtDate } from '../components/today/helpers.js';
 import { WeekShrinkWarningModal, EndOfPlanModal, SkipSessionModal, FinishConfirmModal, ResumeWeightModal } from '../components/today/modals.jsx';
 import { DayPickerPanel } from '../components/today/DayPickerPanel.jsx';
 import { ExerciseCard } from '../components/today/ExerciseCard.jsx';
+import { SessionSidePanel } from '../components/today/SessionSidePanel.jsx';
+
+// ── Desktop slot picker ────────────────────────────────────────────────────────
+// Week and day as two segmented controls, so switching sessions on a wide
+// screen is one click. The calendar button keeps the full grid (statuses,
+// plan length) on every screen size.
+
+function SlotPicker({ calendarData, selectedSlot, onSelect }) {
+  const weeks = calendarData.weeks;
+  const days  = [...new Set(weeks.flatMap(w => w.days.map(d => d.day_of_week)))].sort((a, b) => a - b);
+  const group = { display:'flex', background:'var(--surface)', border:'1px solid var(--border)', borderRadius:'12px', padding:'3px', gap:'2px' };
+  const seg = (on, accent) => ({ height:'36px', padding:'0 11px', borderRadius:'9px', border:'none', cursor:'pointer', fontSize:'0.82rem',
+    fontWeight: on ? 700 : 500, background: on ? (accent ? 'var(--accent)' : 'var(--surface3)') : 'transparent',
+    color: on ? (accent ? 'var(--btn-text)' : 'var(--text)') : 'var(--muted)' });
+  const wIdx = weeks.findIndex(w => w.week_num === selectedSlot.weekNum);
+  const pick = (weekNum, dow) => {
+    const week = weeks.find(w => w.week_num === weekNum);
+    // Keep the day if that week has it; otherwise fall back to the week's first day.
+    const d = week?.days.some(x => x.day_of_week === dow) ? dow : week?.days[0]?.day_of_week;
+    if (d != null) onSelect({ weekNum, dow: d });
+  };
+  return (
+    <div className="ft-desktop-only" style={{ display:'flex', gap:'8px' }}>
+      <div role="group" aria-label="Week" style={{ ...group, alignItems:'center' }}>
+        <button type="button" aria-label="Previous week" disabled={wIdx <= 0}
+          onClick={() => pick(weeks[wIdx - 1].week_num, selectedSlot.dow)} style={{ ...seg(false), padding:'0 10px', opacity: wIdx <= 0 ? 0.35 : 1 }}>‹</button>
+        <span style={{ minWidth:'64px', textAlign:'center', fontSize:'0.82rem', fontWeight:600 }}>Week {selectedSlot.weekNum}</span>
+        <button type="button" aria-label="Next week" disabled={wIdx >= weeks.length - 1}
+          onClick={() => pick(weeks[wIdx + 1].week_num, selectedSlot.dow)} style={{ ...seg(false), padding:'0 10px', opacity: wIdx >= weeks.length - 1 ? 0.35 : 1 }}>›</button>
+      </div>
+      <div role="group" aria-label="Day" style={group}>
+        {days.map(d => (
+          <button key={d} type="button" aria-pressed={d === selectedSlot.dow}
+            onClick={() => pick(selectedSlot.weekNum, d)} style={seg(d === selectedSlot.dow, true)}>
+            {DAY_SHORT[d]}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 // ── Today page ─────────────────────────────────────────────────────────────────
 
@@ -64,6 +105,15 @@ export default function TodayPage() {
   // Per-exercise bodyweight input (propagates forward to subsequent BW exercises)
   const [bodyweightValues, setBodyweightValues] = useState(new Map());
 
+  // Cards are open while their exercise is unfinished and collapsed once it's
+  // done (all open together, so supersets can alternate between cards). A tap
+  // overrides that per card, but only for the state it was made in: finishing
+  // or un-finishing the exercise drops back to the default.
+  // exercise_id → { open, whenDone }
+  const [openOverride, setOpenOverride] = useState(new Map());
+  // Exercise card that last took focus (or a press) — the side panel follows it.
+  const [focusId, setFocusId] = useState(null);
+
   // Drag state
   const [dragExerciseId, setDragExId] = useState(null);
   const [dragOverId, setDragOverId]   = useState(null);
@@ -116,6 +166,8 @@ export default function TodayPage() {
       setSetStatuses(new Map());
       setDragExId(null);
       setDragOverId(null);
+      setOpenOverride(new Map());
+      setFocusId(null);
       completionHandledRef.current = false;
 
       const { weekNum, dow } = selectedSlot;
@@ -242,6 +294,32 @@ export default function TodayPage() {
   })();
 
   const isReadOnly = !isCurrent;
+
+  const isExDone = ex => ex.sets.every(s => {
+    const st = getStatus(ex.exercise_id, s.set_num);
+    return st.status === 'logged' || st.status === 'skipped';
+  });
+  const isCardOpen = ex => {
+    const done = isExDone(ex);
+    const o = openOverride.get(ex.exercise_id);
+    return o && o.whenDone === done ? o.open : !done;
+  };
+  const toggleCard = ex => {
+    const open = !isCardOpen(ex), whenDone = isExDone(ex);
+    setOpenOverride(m => new Map(m).set(ex.exercise_id, { open, whenDone }));
+  };
+  // Side panel: the focused exercise card; before any card is touched, the
+  // first unfinished exercise.
+  const focusEx = exercises.find(ex => ex.exercise_id === focusId)
+    ?? exercises.find(ex => !isExDone(ex)) ?? null;
+
+  // Session progress for the header bar and the desktop side panel.
+  const totalSets = exercises.reduce((n, ex) => n + ex.sets.length, 0);
+  const doneSets  = exercises.reduce((n, ex) => n + ex.sets.filter(s => {
+    const st = getStatus(ex.exercise_id, s.set_num);
+    return st.status === 'logged' || st.status === 'skipped';
+  }).length, 0);
+  const doneExercises = exercises.filter(isExDone).length;
 
   // The slot immediately before the current slot — the only one eligible for unlock.
   // Server's slotDone now requires checked_in === 1, so this matches.
@@ -607,36 +685,52 @@ export default function TodayPage() {
   return (
     <div>
       {/* ── Header ── */}
-      <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:'1.85rem' }}>
-        <div>
+      <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', gap:'16px', marginBottom:'14px' }}>
+        <div style={{ minWidth:0 }}>
           {weekDayLabel && (
-            <div style={{ fontSize:'0.7rem', fontWeight:'700', letterSpacing:'0.14em', color:'var(--dim)', textTransform:'uppercase', marginBottom:'2px' }}>
+            <div style={{ fontSize:'0.7rem', fontWeight:'700', letterSpacing:'0.12em', color:'var(--muted)', textTransform:'uppercase' }}>
               Week {weekDayLabel.weekNum}
             </div>
           )}
-          <h2 style={{ margin:0, fontSize:'1.75rem', fontWeight:'800', color:'var(--text)', letterSpacing:'-0.02em', lineHeight:1.1 }}>
+          <h1 style={{ margin:'2px 0 0', fontSize:'1.75rem', fontWeight:'800', color:'var(--text)', letterSpacing:'-0.02em', lineHeight:1.1 }}>
             {weekDayLabel?.dayNum ? `Day ${weekDayLabel.dayNum}` : (selectedSlot ? DAY_LABELS[selectedSlot.dow] : 'Today')}
-          </h2>
-          <div style={{ fontSize:'0.8rem', color:'var(--muted)', marginTop:'4px' }}>
+          </h1>
+          <div style={{ fontSize:'0.82rem', color:'var(--muted)', marginTop:'4px' }}>
             {/* Blank session has session.date = null → show today. First log
                 stamps it; once finalized it's locked even after unlock. */}
             {fmtDate(session?.date ?? localDateStr())}
-            {activePlan && <span style={{ color:'var(--dim)' }}> · {activePlan.name}</span>}
-            {isLocked && <span style={{ marginLeft:'0.5rem', fontSize:'0.72rem', color:'var(--dim)', letterSpacing:'0.05em' }}>· locked</span>}
+            {activePlan && <span> · {activePlan.name}</span>}
+            {isLocked && <span style={{ color:'var(--dim)' }}> · locked</span>}
           </div>
         </div>
-        <button type="button" onClick={() => setCalendarOpen(o => !o)}
-          style={{ marginTop:'4px', padding:'0.45rem 0.6rem', background: calendarOpen ? 'var(--surface3)' : 'var(--surface)', border:`1px solid ${calendarOpen ? 'var(--muted)' : 'var(--border)'}`, borderRadius:'8px', color:'var(--text)', fontSize:'1.1rem', cursor:'pointer', lineHeight:1 }}
-          title="Switch workout day">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-            <rect x="3" y="4" width="18" height="18" rx="2" />
-            <line x1="16" y1="2" x2="16" y2="6" />
-            <line x1="8" y1="2" x2="8" y2="6" />
-            <line x1="3" y1="10" x2="21" y2="10" />
-            <rect x="7" y="14" width="3" height="3" rx="0.5" fill="currentColor" stroke="none" />
-          </svg>
-        </button>
+        <div style={{ display:'flex', alignItems:'center', gap:'10px', flexShrink:0 }}>
+          {calendarData?.weeks?.length > 0 && selectedSlot && (
+            <SlotPicker calendarData={calendarData} selectedSlot={selectedSlot} onSelect={setSelectedSlot} />
+          )}
+          <button type="button" onClick={() => setCalendarOpen(o => !o)} aria-expanded={calendarOpen}
+            style={{ width:'44px', height:'44px', display:'flex', alignItems:'center', justifyContent:'center', background: calendarOpen ? 'var(--surface3)' : 'var(--surface2)', border:`1px solid ${calendarOpen ? 'var(--muted)' : 'var(--border)'}`, borderRadius:'12px', color:'var(--text)', cursor:'pointer', padding:0 }}
+            aria-label="Switch workout day" title="Switch workout day">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="16" rx="3" />
+              <path d="M3 10h18M8 3v4M16 3v4" />
+            </svg>
+          </button>
+        </div>
       </div>
+
+      {/* Session progress */}
+      {!sessLoading && totalSets > 0 && (
+        <div style={{ marginBottom:'16px' }}>
+          <div style={{ display:'flex', justifyContent:'space-between', fontSize:'0.78rem', color:'var(--muted)', marginBottom:'6px' }}>
+            <span>{doneSets} of {totalSets} sets</span>
+            <span>{doneExercises} of {exercises.length} exercises done</span>
+          </div>
+          <div role="progressbar" aria-label="Sets done" aria-valuemin={0} aria-valuemax={totalSets} aria-valuenow={doneSets}
+            style={{ height:'6px', borderRadius:'3px', background:'var(--surface3)', overflow:'hidden' }}>
+            <div style={{ width:`${(doneSets / totalSets) * 100}%`, height:'100%', background: allDone ? 'var(--success)' : 'var(--accent)', borderRadius:'3px', transition:'width 0.3s ease' }} />
+          </div>
+        </div>
+      )}
 
       {/* ── Calendar panel ── */}
       {calendarOpen && (
@@ -656,7 +750,8 @@ export default function TodayPage() {
       ) : exercises.length === 0 ? (
         <p style={{ color:'var(--muted)' }}>No exercises scheduled for this day.</p>
       ) : (
-        <>
+        <div className="ft-today-grid">
+        <div style={{ minWidth:0 }}>
           {syncError && (
             <div role="alert" style={{ marginBottom:'1rem', padding:'0.55rem 0.85rem', background:'#2a1010', border:'1px solid #4a1a1a', borderRadius:'8px', fontSize:'0.82rem', color:'var(--danger)', display:'flex', justifyContent:'space-between', gap:'0.75rem' }}>
               <span>Not saved: {syncError}</span>
@@ -683,7 +778,7 @@ export default function TodayPage() {
 
           {isReadOnly && (
             <div style={{ marginBottom:'1rem', padding:'0.55rem 0.85rem', background:'var(--surface)', border:'1px solid var(--border)', borderRadius:'8px', fontSize:'0.8rem', color:'var(--dim)' }}>
-              {isLocked ? '🔒 This session is locked — complete the current session first.' : 'Read-only view of a completed session.'}
+              {isLocked ? 'This session is locked — complete the current session first.' : 'Read-only view of a completed session. Tap an exercise to see its sets.'}
             </div>
           )}
 
@@ -691,6 +786,9 @@ export default function TodayPage() {
             <ExerciseCard
               key={`${session?.id ?? `${selectedSlot?.weekNum}-${selectedSlot?.dow}`}-${ex.exercise_id}`}
               exercise={ex}
+              isOpen={isCardOpen(ex)}
+              onFocusCard={() => setFocusId(ex.exercise_id)}
+              onToggle={() => toggleCard(ex)}
               onAddSet={() => onAddSet(ex.exercise_id)}
               onRemoveSet={() => onRemoveSet(ex.exercise_id)}
               onEdit={() => setEditingExercise(ex)}
@@ -714,7 +812,7 @@ export default function TodayPage() {
 
           {allDone ? (
             <div style={{ marginTop:'1rem' }}>
-              <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:'0.75rem', padding:'0.85rem 1rem', background:'#152015', border:'1px solid #2d4a2d', borderRadius:'10px', color:'var(--success)', fontWeight:'600' }}>
+              <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:'0.75rem', padding:'0.85rem 1rem', background:'var(--checked-bg)', border:'1px solid #24503a', borderRadius:'14px', color:'var(--success)', fontWeight:'600' }}>
                 <span>✓ All done<span className="ft-banner-short">.</span><span className="ft-banner-full"> — next session targets updated.</span></span>
                 {session?.id && (
                   <button type="button" onClick={() => api.getRecap(session.id).then(setRecap).catch(() => {})}
@@ -733,16 +831,26 @@ export default function TodayPage() {
           ) : !isReadOnly ? (
             <div style={{ display:'flex', flexDirection:'column', alignItems:'stretch', gap:'0.5rem', marginTop:'1rem' }}>
               <button type="button" onClick={handleFinishWorkout}
-                style={{ padding:'0.75rem 1rem', background:'var(--btn)', color:'var(--btn-text)', border:'none', borderRadius:'10px', fontWeight:'700', fontSize:'1rem', cursor:'pointer' }}>
-                Finish Workout
+                style={{ minHeight:'52px', padding:'0.75rem 1rem', background:'var(--btn)', color:'var(--btn-text)', border:'none', borderRadius:'14px', fontWeight:'700', fontSize:'1rem', cursor:'pointer' }}>
+                Finish workout
               </button>
               <button type="button" onClick={() => setSkipConfirm(true)}
-                style={{ background:'none', border:'none', color:'var(--dim)', fontSize:'0.8rem', cursor:'pointer', textDecoration:'underline', padding:'0.25rem 0' }}>
-                Skip entire session →
+                style={{ minHeight:'44px', background:'none', border:'none', color:'var(--dim)', fontSize:'0.82rem', cursor:'pointer', textDecoration:'underline', padding:'0.25rem 0' }}>
+                Skip entire session
               </button>
             </div>
           ) : null}
-        </>
+        </div>
+        <SessionSidePanel
+          exercises={exercises}
+          getStatus={getStatus}
+          openExercise={focusEx}
+          doneSets={doneSets}
+          totalSets={totalSets}
+          allDone={allDone}
+          sessionDate={session?.date ?? localDateStr()}
+        />
+        </div>
       )}
 
       {skipConfirm && (

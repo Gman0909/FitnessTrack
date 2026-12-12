@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { api } from '../api/index.js';
 import { useAuth } from '../auth.jsx';
+import { Link } from 'react-router-dom';
 import { GlyphPicker, field } from '../ui.jsx';
+import { DataTools } from '../components/DataTools.jsx';
 
 const label = {
   display: 'block', fontSize: '0.78rem', color: 'var(--muted)', marginBottom: '0.4rem',
@@ -48,9 +50,19 @@ export default function ProfilePage() {
     }
   }
 
+  async function handleLogout() {
+    await api.logout();
+    // Drop cached API responses so the next account on this device can't see them offline.
+    try { await caches?.delete('ft-api'); } catch { /* no Cache API */ }
+    setUser(null);
+  }
+
+  const sectionTitle = { margin: '2rem 0 0.75rem', fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--muted)' };
+  const rowBtn = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: '48px', padding: '0 14px', boxSizing: 'border-box', width: '100%', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '12px', color: 'var(--text)', fontSize: '0.92rem', fontWeight: 500, textDecoration: 'none', cursor: 'pointer' };
+
   return (
-    <div>
-      <h2 style={{ marginTop: 0, color: 'var(--text)' }}>Profile</h2>
+    <div style={{ maxWidth: '560px' }}>
+      <h1 style={{ margin: 0, fontSize: '1.75rem', fontWeight: 800, letterSpacing: '-0.02em', color: 'var(--text)' }}>Profile</h1>
       <p style={{ margin: '0 0 1.5rem', fontSize: '0.85rem', color: 'var(--dim)' }}>
         @{user?.username}
       </p>
@@ -103,6 +115,19 @@ export default function ProfilePage() {
           {saving ? 'Saving…' : 'Save changes'}
         </button>
       </form>
+
+      <h2 style={sectionTitle}>Your data</h2>
+      <DataTools />
+
+      <h2 style={sectionTitle}>Account</h2>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+        <Link to="/setup" style={rowBtn}>
+          <span>Equipment &amp; custom exercises</span><span aria-hidden="true" style={{ color: 'var(--dim)' }}>›</span>
+        </Link>
+        <button type="button" onClick={handleLogout} style={{ ...rowBtn, color: 'var(--danger)' }}>
+          Log out
+        </button>
+      </div>
     </div>
   );
 }

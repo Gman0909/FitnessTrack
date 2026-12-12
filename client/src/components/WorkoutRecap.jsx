@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useUnit } from '../units.js';
+import { MC_COLORS } from './today/helpers.js';
 
 const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -14,7 +15,7 @@ const V = {
 };
 
 // Muscle-group accent colours (matches the exercise cards).
-const MC = { chest: '#f07098', back: '#3cc9b0', shoulders: '#f0a030', biceps: '#3cc9b0', triceps: '#f07098', legs: '#b088e8', core: '#4caf50' };
+const MC = MC_COLORS;
 const mc = mg => MC[mg] ?? '#777';
 
 const reduceMotion = () =>

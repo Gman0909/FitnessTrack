@@ -59,20 +59,21 @@ server/
 client/src/
   api/index.js               # all fetch wrappers — add new endpoints here first; also the set-logging outbox
   syncQueue.js               # durable outbox: queued set logs, retry/backoff, overlay (unit-tested)
-  App.jsx                    # shell, nav, auth gate, routing
+  App.jsx                    # shell (sidebar ≥900px, bottom tab bar below), auth gate, routing
   auth.jsx                   # AuthProvider + useAuth hook
   units.js                   # kg/lbs unit context
   progressionHint.js         # pure computeProgressionHint() — overload hint text/colour (unit-tested)
   components/
     ExerciseEditModal.jsx    # shared editor: name, muscle group, equipment, increment, rep range, set count
-    today/                   # TodayPage pieces: SetRow, ExerciseCard, ExerciseHistory, DayPickerPanel, modals, helpers
+    DataTools.jsx            # CSV exports, full backup / restore, data reset (shown on ProfilePage)
+    today/                   # TodayPage pieces: SetRow, ExerciseCard, SessionSidePanel, ExerciseHistory, DayPickerPanel, modals, helpers
   pages/
     TodayPage.jsx            # main workout logging screen (state + orchestration)
     PlansPage.jsx            # plan list
     PlanDetailPage.jsx       # plan schedule editor + calendar (per-row exercise edit)
     SchedulePage.jsx         # exercise search + add-to-plan UI
-    StatsPage.jsx            # volume charts, stat cards, data reset
-    ProfilePage.jsx          # profile + unit toggle
+    StatsPage.jsx            # stat tiles + chart cards (weekly volume, muscle groups, per-exercise progression)
+    ProfilePage.jsx          # profile, password, Your data (DataTools), Setup link, log out
     AuthPage.jsx             # register / login (redirects new users to /setup)
     stubs.jsx                # SetupPage (equipment + custom exercises) + in-app updater
 ```
@@ -101,6 +102,7 @@ client/src/
 - **"Today" is the user's local date**: never use `date('now')` / `toISOString()` in request handlers — use `req.today` (set by `localDate` middleware from the client's `X-Local-Date`). The client uses `localDateStr()` from `api/index.js`.
 - **Schema changes** go in `server/migrations.js` as a new versioned entry (never edit a shipped one). Pending migrations trigger an automatic snapshot first.
 - **Set logging goes through the outbox** (`api.queueLogSet` / `api.queueUnlogSet`), never a direct POST: it survives offline gaps and reloads. Anything that must see the final set server-side (recap, calendar refresh) waits on `outbox.whenIdle()`.
+- **Responsive layout** lives in CSS classes in `client/index.html` (inline styles can't hold media queries): `.ft-sidebar` / `.ft-bottomnav` / `.ft-desktop-only` / `.ft-phone-only` switch at 900px, `.ft-today-grid` adds the workout side panel at 1200px, `.ft-setgrid` sizes set-row columns.
 - **Access control**: admin-only routes use `requireAdmin`; exercise visibility is `owner_user_id IS NULL OR owner_user_id = user`; only the owner (or the admin, for shared rows) may change an exercise's name/muscle group/equipment.
 
 ## Algorithm (shared/algorithm.js)
