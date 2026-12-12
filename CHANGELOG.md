@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.4] - 2026-12-12
+
+### Fixed
+- **Opened foldable as a home-screen web app stayed single-column in landscape.** The web app gets a 867×669 viewport (Safari: 951×585), under the old 900px switch. The wide layout now also starts from 840px when the screen is at least 500px tall; ordinary phones turned sideways (~850×390) keep the phone layout.
+
+---
+
 ## [1.9.3] - 2026-12-12
 
 ### Fixed

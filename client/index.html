@@ -48,7 +48,12 @@
       *, *::before, *::after { box-sizing: border-box; }
       body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased; }
 
-      /* ── App shell: bottom tab bar on phones, sidebar from 900px ──
+      /* ── App shell: bottom tab bar on phones, sidebar on wide screens ──
+         "Wide" = 900px+, or 840px+ when at least 500px tall: an iOS home-screen
+         web app on an opened foldable in landscape gets 867×669 (Safari: 951),
+         while ordinary phones turned sideways (~850×390) keep the phone layout.
+         The same query is repeated below and in SessionSidePanel.jsx (WIDE).
+
          viewport-fit=cover gives the page the full screen (an iOS home-screen
          web app otherwise loses the status-bar / notch strips in landscape);
          the safe-area insets keep content clear of them instead. */
@@ -57,19 +62,19 @@
       .ft-sidebar   { display: none; }
       .ft-bottomnav { display: grid; padding-left: var(--sa-l); padding-right: var(--sa-r); }
       .ft-main      { padding: max(1rem, var(--sa-t)) calc(1rem + var(--sa-r)) calc(88px + var(--sa-b)) calc(1rem + var(--sa-l)); margin: 0 auto; }
-      @media (max-width: 899px) {
+      @media (max-width: 839px), (max-width: 899px) and (max-height: 499px) {
         .ft-desktop-only { display: none !important; }
       }
-      @media (min-width: 900px) {
+      @media (min-width: 900px), (min-width: 840px) and (min-height: 500px) {
         .ft-sidebar   { display: flex; width: calc(232px + var(--sa-l)); padding: max(22px, var(--sa-t)) 14px calc(22px + var(--sa-b)) calc(14px + var(--sa-l)); }
         .ft-bottomnav { display: none; }
         .ft-shell     { padding-left: calc(232px + var(--sa-l)); }
         .ft-main      { padding: max(1.75rem, var(--sa-t)) calc(2rem + var(--sa-r)) calc(3rem + var(--sa-b)) 2rem; }
         .ft-phone-only { display: none !important; }
       }
-      /* 900–1199px (tablets, an opened foldable in landscape): the sidebar
-         becomes an icon rail so nav + workout + side panel all fit. */
-      @media (min-width: 900px) and (max-width: 1199px) {
+      /* Wide but under 1200px (tablets, an opened foldable in landscape): the
+         sidebar becomes an icon rail so nav + workout + side panel all fit. */
+      @media (min-width: 900px) and (max-width: 1199px), (min-width: 840px) and (max-width: 899px) and (min-height: 500px) {
         .ft-sidebar    { width: calc(72px + var(--sa-l)); padding: max(18px, var(--sa-t)) 10px calc(18px + var(--sa-b)) calc(10px + var(--sa-l)); }
         .ft-shell      { padding-left: calc(72px + var(--sa-l)); }
         .ft-main       { padding: max(1.25rem, var(--sa-t)) calc(1.25rem + var(--sa-r)) calc(2.5rem + var(--sa-b)) 1.25rem; }
@@ -79,7 +84,7 @@
       /* Workout page: a side panel joins the exercise list on wide screens. */
       .ft-today-grid  { display: block; }
       .ft-today-side  { display: none; }
-      @media (min-width: 900px) {
+      @media (min-width: 900px), (min-width: 840px) and (min-height: 500px) {
         .ft-today-grid { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 16px; align-items: start; }
         /* Sticky, and scrolls itself when taller than a short landscape screen. */
         .ft-today-side { display: flex; flex-direction: column; gap: 14px; position: sticky; top: 1.25rem;
@@ -91,7 +96,7 @@
       }
       /* Stats: cards flow into two columns on wide screens. */
       .ft-stats-grid { display: flex; flex-direction: column; gap: 12px; }
-      @media (min-width: 900px) {
+      @media (min-width: 900px), (min-width: 840px) and (min-height: 500px) {
         .ft-stats-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
       }
       .ft-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; }
@@ -99,7 +104,7 @@
       /* Set rows: set · last · kg · reps · tick (bodyweight drops kg). */
       .ft-setgrid    { display: grid; gap: 8px; align-items: center; grid-template-columns: 26px minmax(0, 1fr) 74px 74px 44px; }
       .ft-setgrid.bw { grid-template-columns: 26px minmax(0, 1fr) 96px 44px; }
-      @media (min-width: 900px) {
+      @media (min-width: 900px), (min-width: 840px) and (min-height: 500px) {
         .ft-setgrid    { grid-template-columns: 36px minmax(0, 1fr) 110px 110px 48px; gap: 12px; }
         .ft-setgrid.bw { grid-template-columns: 36px minmax(0, 1fr) 140px 48px; }
       }
